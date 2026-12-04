@@ -7,8 +7,7 @@ import interpreter.lexer.TokenType;
 public class UnaryNode extends ExpressionNode{
 
     private final Token operator;
-    @Child
-    private ExpressionNode expression;
+    @Child private ExpressionNode expression;
 
     public UnaryNode(Token operator, ExpressionNode expression){
         this.operator = operator;

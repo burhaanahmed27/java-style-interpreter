@@ -16,19 +16,17 @@ import com.oracle.truffle.api.frame.VirtualFrame;
 public class Main {
 
     public static void main(String[] args) {
-        // 1. Create the Frame descriptor which maps slot_number -> names
-        FrameDescriptor.Builder builder = FrameDescriptor.newBuilder();
-        int slot = builder.addSlot(FrameSlotKind.Int, "x", null);
-        FrameDescriptor descriptor = builder.build();
 
-        // 2. Create the Virtual Frame whichs maps slot_number -> values
-        VirtualFrame frame = Truffle.getRuntime()
-        .createVirtualFrame(new Object[0], descriptor);
-        
-        // 3. Store a value inside the frame
-        frame.setInt(slot, 10); 
-        
-        String source = "print(x + 5);";
+        String source =
+                "let x = 10;\n" +
+                "let y = x * 2;\n" +
+                "let z = x + y;\n" +
+                "let a = z - y;\n" +
+                "\n" +
+                "print(x);\n" +
+                "print(y);\n" +
+                "print(z);\n" +
+                "print(a);";
 
         Lexer lexer = new Lexer(source);
         List<Token> tokens = lexer.scanTokens();
@@ -36,18 +34,22 @@ public class Main {
         Parser parser = new Parser(tokens);
         List<Statement> statements = parser.parse();
 
-        // Extract the print statement produced by the parser
-        Statement.Print print = (Statement.Print) statements.get(0);
-
-        // Extract its expression subtree
-        Expression expression = print.expression();
-
-        // Translate the existing AST node into a Truffle node
         ASTTranslator translator = new ASTTranslator();
-        ExpressionNode node = translator.translateExpression(expression);
 
-        // Execute the Truffle node
-        System.out.println(node.execute(frame));
+        // Obtain the completed Truffle AST
+        StatementNode[] statementNodes = translator.translateStatements(statements);
+
+        // Obtain the completed Frame Descriptor
+        FrameDescriptor frameDescriptor = translator.getFrameDescriptor();
+
+        // Construct the root of the Truffle AST
+        ProgramRootNode rootNode = new ProgramRootNode(
+                statementNodes,
+                frameDescriptor
+        );
+
+        // Execute the program
+        rootNode.getCallTarget().call();
     }
 
 
